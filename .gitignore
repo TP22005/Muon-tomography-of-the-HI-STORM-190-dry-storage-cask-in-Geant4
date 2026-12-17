@@ -1,0 +1,5 @@
+build/
+samples/
+*.csv
+*.log
+__pycache__/

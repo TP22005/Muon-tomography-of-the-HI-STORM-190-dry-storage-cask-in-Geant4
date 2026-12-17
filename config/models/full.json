@@ -1,0 +1,301 @@
+{
+ "model": "HI-STORM190UA_MPC31_simplified",
+ "units": "mm",
+ "environment_material": "G4_AIR",
+ "cylinders": [
+  {
+   "name": "base",
+   "inner_radius": 0,
+   "outer_radius": 1778,
+   "height": 76,
+   "position": [
+    0.0,
+    0.0,
+    -2586.5
+   ],
+   "material": "G4_STAINLESS-STEEL"
+  },
+  {
+   "name": "outer_shell",
+   "inner_radius": 1746,
+   "outer_radius": 1765,
+   "height": 5097.0,
+   "position": [
+    0.0,
+    0.0,
+    0
+   ],
+   "material": "G4_STAINLESS-STEEL"
+  },
+  {
+   "name": "inner_shell",
+   "inner_radius": 1028,
+   "outer_radius": 1047,
+   "height": 5097.0,
+   "position": [
+    0.0,
+    0.0,
+    0
+   ],
+   "material": "G4_STAINLESS-STEEL"
+  },
+  {
+   "name": "concrete_filler",
+   "inner_radius": 1047,
+   "outer_radius": 1746,
+   "height": 5097.0,
+   "position": [
+    0.0,
+    0.0,
+    0
+   ],
+   "material": "G4_CONCRETE"
+  },
+  {
+   "name": "top_plate",
+   "inner_radius": 0,
+   "outer_radius": 1765,
+   "height": 25,
+   "position": [
+    0.0,
+    0.0,
+    2561.0
+   ],
+   "material": "G4_STAINLESS-STEEL"
+  },
+  {
+   "name": "concrete_lid",
+   "inner_radius": 0,
+   "outer_radius": 1589,
+   "height": 273,
+   "position": [
+    0.0,
+    0.0,
+    2710.0
+   ],
+   "material": "G4_CONCRETE"
+  },
+  {
+   "name": "canister_shell",
+   "inner_radius": 917,
+   "outer_radius": 962,
+   "height": 4618,
+   "position": [
+    0.0,
+    0.0,
+    -112.5
+   ],
+   "material": "G4_STAINLESS-STEEL"
+  },
+  {
+   "name": "canister_top",
+   "inner_radius": 0,
+   "outer_radius": 962,
+   "height": 302,
+   "position": [
+    0.0,
+    0.0,
+    2347.5
+   ],
+   "material": "G4_STAINLESS-STEEL"
+  },
+  {
+   "name": "canister_base",
+   "inner_radius": 0,
+   "outer_radius": 962,
+   "height": 127,
+   "position": [
+    0.0,
+    0.0,
+    -2485.0
+   ],
+   "material": "G4_STAINLESS-STEEL"
+  }
+ ],
+ "hex_shell": {
+  "outer_radius": 119.0,
+  "height": 4570.0,
+  "material": "G4_Zr"
+ },
+ "hex_core": {
+  "outer_radius": 117.0,
+  "height": 3550.0,
+  "material": "G4_URANIUM_OXIDE"
+ },
+ "hex_positions": [
+  [
+   0,
+   0,
+   -112.5
+  ],
+  [
+   0,
+   250,
+   -112.5
+  ],
+  [
+   0,
+   -250,
+   -112.5
+  ],
+  [
+   0,
+   500,
+   -112.5
+  ],
+  [
+   0,
+   -500,
+   -112.5
+  ],
+  [
+   220,
+   125,
+   -112.5
+  ],
+  [
+   220,
+   -125,
+   -112.5
+  ],
+  [
+   220,
+   375,
+   -112.5
+  ],
+  [
+   220,
+   -375,
+   -112.5
+  ],
+  [
+   220,
+   625,
+   -112.5
+  ],
+  [
+   220,
+   -625,
+   -112.5
+  ],
+  [
+   -220,
+   125,
+   -112.5
+  ],
+  [
+   -220,
+   -125,
+   -112.5
+  ],
+  [
+   -220,
+   375,
+   -112.5
+  ],
+  [
+   -220,
+   -375,
+   -112.5
+  ],
+  [
+   -220,
+   625,
+   -112.5
+  ],
+  [
+   -220,
+   -625,
+   -112.5
+  ],
+  [
+   440,
+   0,
+   -112.5
+  ],
+  [
+   440,
+   250,
+   -112.5
+  ],
+  [
+   440,
+   -250,
+   -112.5
+  ],
+  [
+   440,
+   500,
+   -112.5
+  ],
+  [
+   440,
+   -500,
+   -112.5
+  ],
+  [
+   -440,
+   0,
+   -112.5
+  ],
+  [
+   -440,
+   250,
+   -112.5
+  ],
+  [
+   -440,
+   -250,
+   -112.5
+  ],
+  [
+   -440,
+   500,
+   -112.5
+  ],
+  [
+   -440,
+   -500,
+   -112.5
+  ],
+  [
+   660,
+   125,
+   -112.5
+  ],
+  [
+   660,
+   -125,
+   -112.5
+  ],
+  [
+   -660,
+   125,
+   -112.5
+  ],
+  [
+   -660,
+   -125,
+   -112.5
+  ]
+ ],
+ "_detectors_note": "PLACEHOLDER layout read off Fig.1 of arXiv:2112.03274: four vertical planes 3600x3600 mm, normal along x, two pairs on opposite sides, 1000 mm between planes of a pair, right pair shifted up relative to left. Offsets/distances are NOT given in the text of the paper.",
+ "detectors": {
+  "half_size": 1800.0,
+  "thickness": 2.0,
+  "material": "G4_PLASTIC_SC_VINYLTOLUENE",
+  "x_inner": 2000.0,
+  "separation": 1000.0,
+  "z_center_left": -1500.0,
+  "z_center_right": 1500.0
+ },
+ "source": {
+  "half_size": 10000.0,
+  "gap_above_cask": 500.0,
+  "cos_max": 0.75,
+  "x_min": 3000.0,
+  "y_half": 5800.0,
+  "margin": 600.0
+ },
+ "_geometry_source": "Table 3 of V.V. Derenhovskyi, Ye.A. Menshenin, Nucl.Power Environ. 2021 N3(22) 37-46 (heights, radii); stacking and assembly core (3550 mm, apothem 117/119 mm) assumed"
+}

@@ -1,0 +1,9 @@
+/control/verbose 0
+/run/numberOfThreads @THREADS@
+/random/setSeeds @SEED1@ @SEED2@
+@MISSING@
+/cask/gen/saveSource false
+/run/setCut 10 mm
+/run/initialize
+/run/printProgress 0
+/run/beamOn @EVENTS@

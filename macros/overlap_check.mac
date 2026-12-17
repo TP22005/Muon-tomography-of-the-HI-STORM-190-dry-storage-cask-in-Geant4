@@ -1,0 +1,3 @@
+/run/initialize
+/geometry/test/resolution 20000
+/geometry/test/run
