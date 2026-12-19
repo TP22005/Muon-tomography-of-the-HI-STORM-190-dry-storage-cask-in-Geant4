@@ -1,5 +1,9 @@
 build/
 samples/
-*.csv
+samples_*/
+*.tar.gz
+*.tar.xz
 *.log
 __pycache__/
+muon_tracks.csv
+muon_source.csv

@@ -1,0 +1,36 @@
+== yz split1
+samples: 6 template, 4 test; exposure per sample ~ 62.0 min
+complete tracks per sample: 76935; POCA points after cuts: 19668
+AUC bootstrap: 55.3 +- 9.6 %  (68 % interval 45.3-64.7 %), pairs: 15 (reference-reference), 24 (reference-test)
+KS prob  template-vs-template: mean 0.553   test-vs-template: mean 0.511
+AUC = 55.3 %   (paper: ~80 % for 30 min, ~96 % for 60 min)
+== yz split2
+samples: 12 template, 8 test; exposure per sample ~ 31.0 min
+complete tracks per sample: 38467; POCA points after cuts: 9834
+AUC bootstrap: 64.6 +- 4.4 %  (68 % interval 60.2-69.0 %), pairs: 66 (reference-reference), 96 (reference-test)
+KS prob  template-vs-template: mean 0.650   test-vs-template: mean 0.529
+AUC = 64.6 %   (paper: ~80 % for 30 min, ~96 % for 60 min)
+== yz split4
+samples: 24 template, 16 test; exposure per sample ~ 15.5 min
+complete tracks per sample: 19234; POCA points after cuts: 4917
+AUC bootstrap: 54.8 +- 2.3 %  (68 % interval 52.6-57.2 %), pairs: 276 (reference-reference), 384 (reference-test)
+KS prob  template-vs-template: mean 0.454   test-vs-template: mean 0.413
+AUC = 54.8 %   (paper: ~80 % for 30 min, ~96 % for 60 min)
+== xy split1
+samples: 6 template, 4 test; exposure per sample ~ 62.0 min
+complete tracks per sample: 76935; POCA points after cuts: 20053
+AUC bootstrap: 52.8 +- 10.0 %  (68 % interval 42.5-62.5 %), pairs: 15 (reference-reference), 24 (reference-test)
+KS prob  template-vs-template: mean 0.464   test-vs-template: mean 0.467
+AUC = 52.8 %   (paper: ~80 % for 30 min, ~96 % for 60 min)
+== xy split2
+samples: 12 template, 8 test; exposure per sample ~ 31.0 min
+complete tracks per sample: 38467; POCA points after cuts: 10026
+AUC bootstrap: 50.6 +- 4.7 %  (68 % interval 46.0-55.5 %), pairs: 66 (reference-reference), 96 (reference-test)
+KS prob  template-vs-template: mean 0.487   test-vs-template: mean 0.474
+AUC = 50.6 %   (paper: ~80 % for 30 min, ~96 % for 60 min)
+== xy split4
+samples: 24 template, 16 test; exposure per sample ~ 15.5 min
+complete tracks per sample: 19234; POCA points after cuts: 5013
+AUC bootstrap: 53.8 +- 2.3 %  (68 % interval 51.5-55.9 %), pairs: 276 (reference-reference), 384 (reference-test)
+KS prob  template-vs-template: mean 0.391   test-vs-template: mean 0.353
+AUC = 53.8 %   (paper: ~80 % for 30 min, ~96 % for 60 min)

@@ -113,14 +113,14 @@
   }
  ],
  "hex_shell": {
-  "outer_radius": 119.0,
+  "outer_radius": 117.0,
   "height": 4570.0,
-  "material": "G4_Zr"
+  "material": "VVER1000_FA_HOMOG"
  },
  "hex_core": {
-  "outer_radius": 117.0,
-  "height": 3550.0,
-  "material": "G4_URANIUM_OXIDE"
+  "outer_radius": 100.0,
+  "height": 0.0,
+  "material": "G4_Zr"
  },
  "hex_positions": [
   [
@@ -297,5 +297,7 @@
   "y_half": 5800.0,
   "margin": 600.0
  },
- "_geometry_source": "Table 3 of V.V. Derenhovskyi, Ye.A. Menshenin, Nucl.Power Environ. 2021 N3(22) 37-46 (heights, radii); stacking and assembly core (3550 mm, apothem 117/119 mm) assumed"
+ "_geometry_source": "Table 3 of V.V. Derenhovskyi, Ye.A. Menshenin, Nucl.Power Environ. 2021 N3(22) 37-46 (heights, radii); stacking assumed; assembly: homogenised mixture, see _assembly_note",
+ "assembly_mass_kg": 761.5,
+ "_assembly_note": "Homogenised VVER-1000 fuel assembly (hexagon 234 mm across flats, 4570 mm long). Mass 761.5 kg and composition from the Westinghouse VVER-1000 RWFA component/weight datasheet: UO2 550.9 kg, Zr alloys 145.459 kg, stainless steel 48.723 kg, Inconel 718 16.456 kg (Inconel treated as stainless steel). Mean density = mass / hexagon volume = 3.51 g/cm3."
 }

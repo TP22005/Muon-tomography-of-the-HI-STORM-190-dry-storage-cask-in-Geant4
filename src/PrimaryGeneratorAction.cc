@@ -1,5 +1,6 @@
 #include "PrimaryGeneratorAction.hh"
 #include "GeometryParameters.hh"
+#include "CosmicFlux.hh"
 
 #include "G4AutoLock.hh"
 #include "G4Event.hh"
@@ -64,24 +65,22 @@ void PrimaryGeneratorAction::GeneratePrimaries(G4Event* event)
     const char* name = positive ? "mu+" : "mu-";
     fParticleGun->SetParticleDefinition(G4ParticleTable::GetParticleTable()->FindParticle(name));
 
-    // Kinetic energy: dN/dE ~ (E+E0)^-gamma on [Emin, Emax] GeV
-    const G4double Emin = 0.1, Emax = 100.0, E0 = 3.0, gamma = 2.7;
-    const G4double q = 1.0 - gamma;
-    const G4double A = std::pow(Emin + E0, q);
-    const G4double B = std::pow(Emax + E0, q);
-    const G4double energy = std::pow(A + G4UniformRand() * (B - A), 1.0 / q) - E0;
-    fParticleGun->SetParticleEnergy(energy * GeV);
-
-    // Restricted-region sampling with straight-line pre-selection.
-    // Only muons moving towards -x from x0 >= SourceXMin, cos(theta) <= SourceCosMax,
-    // whose straight line crosses all 4 planes (enlarged by AcceptMargin) are tracked.
-    // Every attempt is counted so the exposure time can be reconstructed (see RunAction).
-    G4double cosTheta, theta, phi, dx, dy, dz, x0, y0;
+    // Each attempt draws (cos(theta), kinetic energy) from the horizontal-plane flux I(E,theta) cos(theta)
+    // (Guan et al., arXiv:1509.06176; rejection sampling on [0,cmax] x [ln Emin, ln Emax], not counted),
+    // an azimuth with dx < 0 and a point on the source plane x >= SourceXMin. Only muons whose straight
+    // line crosses all 4 planes (enlarged by AcceptMargin) are tracked. Every attempt is counted so that
+    // the exposure time can be reconstructed (see RunAction).
+    static const double wmax = CosmicFlux::WeightMax(Geometry::SourceCosMax);
+    const double l0 = std::log(CosmicFlux::kEmin), l1 = std::log(CosmicFlux::kEmax);
+    G4double cosTheta = 0, energy = 0, theta, phi, dx, dy, dz, x0, y0;
     const G4double z0 = Geometry::SourceZ;
-    const G4double c3 = std::pow(Geometry::SourceCosMax, 3);
     for (;;) {
         ++gAttempts;
-        cosTheta = std::cbrt(G4UniformRand() * c3);          // dN/dcos ~ cos^2 on [0, cmax]
+        for (;;) {
+            cosTheta = Geometry::SourceCosMax * G4UniformRand();
+            const double lnE = l0 + (l1 - l0) * G4UniformRand();
+            if (G4UniformRand() * wmax <= CosmicFlux::Weight(cosTheta, lnE)) { energy = std::exp(lnE); break; }
+        }
         theta = std::acos(cosTheta);
         phi = halfpi + pi * G4UniformRand();                   // dx < 0
         dx = std::sin(theta) * std::cos(phi);
@@ -99,6 +98,7 @@ void PrimaryGeneratorAction::GeneratePrimaries(G4Event* event)
         }
         if (ok) break;
     }
+    fParticleGun->SetParticleEnergy(energy * GeV);
     fParticleGun->SetParticleMomentumDirection(G4ThreeVector(dx, dy, dz));
     fParticleGun->SetParticlePosition(G4ThreeVector(x0, y0, z0));
 

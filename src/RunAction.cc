@@ -1,6 +1,7 @@
 #include "RunAction.hh"
 #include "GeometryParameters.hh"
 #include "PrimaryGeneratorAction.hh"
+#include "CosmicFlux.hh"
 
 #include "G4AccumulableManager.hh"
 #include "G4AutoLock.hh"
@@ -50,10 +51,16 @@ void RunAction::EndOfRunAction(const G4Run* run)
            << " Complete 4-plane tracks: " << c << "  ("
            << 100.0 * c / n << " %)\n"
            << " Generator attempts   : " << PrimaryGeneratorAction::Attempts() << "\n";
-    // Equivalent exposure: 1e4 muons / m2 / min through a 20x20 m horizontal plane
-    const double nFull = PrimaryGeneratorAction::Attempts() / Geometry::SourceFraction;
-    const double minutes = nFull / (1.0e4 * 400.0);
-    G4cout << " Equivalent exposure  : " << minutes << " min (1e4 mu/m2/min, 400 m2 plane)\n"
+    // Equivalent exposure. Attempts are draws from the horizontal-plane flux restricted to cos(theta) <= cmax,
+    // azimuth dx < 0 and a part of the 20x20 m source plane: N_full = attempts / (F_angle * F_geom).
+    // Phi = horizontal-plane flux 0.1-100 GeV from the same parametrisation (Guan et al.).
+    static const double fAngle = CosmicFlux::AngularFraction(Geometry::SourceCosMax);
+    static const double phi = CosmicFlux::HorizontalFluxPerM2Min();
+    const double nFull = PrimaryGeneratorAction::Attempts() / (fAngle * Geometry::SourceFraction);
+    const double minutes = nFull / (phi * 400.0);
+    G4cout << " Angular fraction (cos<=" << Geometry::SourceCosMax << "): " << fAngle
+           << ", horizontal flux " << phi << " mu/m2/min\n"
+           << " Equivalent exposure  : " << minutes << " min (400 m2 plane)\n"
            << "------------------------------------------------------------\n" << G4endl;
     std::ofstream ex("exposure.txt"); ex << run->GetNumberOfEvent() << " " << c << " " << minutes << "\n";
 }

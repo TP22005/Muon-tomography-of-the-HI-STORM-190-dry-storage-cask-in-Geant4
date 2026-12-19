@@ -5,6 +5,7 @@
 #include "G4Colour.hh"
 #include "G4LogicalVolume.hh"
 #include "G4NistManager.hh"
+#include "G4Material.hh"
 #include "G4PVPlacement.hh"
 #include "G4Polyhedra.hh"
 #include "G4SystemOfUnits.hh"
@@ -95,7 +96,22 @@ G4VPhysicalVolume* DetectorConstruction::Construct()
     // ---------------- Fuel assemblies ----------------
     // NOTE: for G4Polyhedra the radius is the distance to the flat side (apothem);
     // corners lie on the +x axis for phiStart = 0.
-    auto* shellMaterial = nist->FindOrBuildMaterial(P::HexShell.material);
+    // Homogenised VVER-1000 assembly: total mass fixed to P::AssemblyMass, mass fractions from the
+    // Westinghouse RWFA weight datasheet (UO2 550.9, Zr alloys 145.459, steel+Inconel 65.179 of 761.538 kg).
+    G4Material* shellMaterial = nullptr;
+    if (P::HexShell.material == "VVER1000_FA_HOMOG") {
+        const G4double volume = 2.0 * std::sqrt(3.0) * P::HexShell.outerRadius * P::HexShell.outerRadius * P::HexShell.height;
+        const G4double rho = P::AssemblyMass / volume;
+        shellMaterial = new G4Material("VVER1000_FA_HOMOG", rho, 3);
+        shellMaterial->AddMaterial(nist->FindOrBuildMaterial("G4_URANIUM_OXIDE"), 0.72340);
+        shellMaterial->AddMaterial(nist->FindOrBuildMaterial("G4_Zr"), 0.19101);
+        shellMaterial->AddMaterial(nist->FindOrBuildMaterial("G4_STAINLESS-STEEL"), 0.08559);
+        G4cout << "Assembly material VVER1000_FA_HOMOG: density " << rho / (g / cm3) << " g/cm3, mass "
+               << P::AssemblyMass / kg << " kg" << G4endl;
+    } else {
+        shellMaterial = nist->FindOrBuildMaterial(P::HexShell.material);
+    }
+    const G4bool hasCore = P::HexCore.height > 0.0;
     auto* coreMaterial = nist->FindOrBuildMaterial(P::HexCore.material);
 
     G4double shellZ[2] = {-P::HexShell.height / 2.0, P::HexShell.height / 2.0};
@@ -107,14 +123,15 @@ G4VPhysicalVolume* DetectorConstruction::Construct()
     auto* solidHexShell = new G4Polyhedra("HexShellSolid", 0.0 * deg, 360.0 * deg, 6, 2,
                                           shellZ, zeroR, shellR);
     auto* logicHexShell = new G4LogicalVolume(solidHexShell, shellMaterial, "HexShellLogical");
-    auto* solidHexCore = new G4Polyhedra("HexCoreSolid", 0.0 * deg, 360.0 * deg, 6, 2,
-                                         coreZ, zeroR, coreR);
-    auto* logicHexCore = new G4LogicalVolume(solidHexCore, coreMaterial, "HexCoreLogical");
-
-    new G4PVPlacement(nullptr, {}, logicHexCore, "HexCore", logicHexShell,
-                      false, 0, checkOverlaps);
     logicHexShell->SetVisAttributes(shellVis);
-    logicHexCore->SetVisAttributes(coreVis);
+    if (hasCore) {
+        auto* solidHexCore = new G4Polyhedra("HexCoreSolid", 0.0 * deg, 360.0 * deg, 6, 2,
+                                             coreZ, zeroR, coreR);
+        auto* logicHexCore = new G4LogicalVolume(solidHexCore, coreMaterial, "HexCoreLogical");
+        new G4PVPlacement(nullptr, {}, logicHexCore, "HexCore", logicHexShell,
+                          false, 0, checkOverlaps);
+        logicHexCore->SetVisAttributes(coreVis);
+    }
 
     for (std::size_t i = 0; i < P::HexPositions.size(); ++i) {
         if (fEmpty || fMissing.count(static_cast<G4int>(i))) continue;   // missing assembly
@@ -123,8 +140,8 @@ G4VPhysicalVolume* DetectorConstruction::Construct()
             // dummy of equal mass: same hexagonal cross-section as the real assembly envelope
             const G4double sq3 = std::sqrt(3.0);
             const G4double aShell = 2 * sq3 * P::HexShell.outerRadius * P::HexShell.outerRadius;
-            const G4double aCore = 2 * sq3 * P::HexCore.outerRadius * P::HexCore.outerRadius;
-            const G4double vCore = aCore * P::HexCore.height;
+            const G4double aCore = hasCore ? 2 * sq3 * P::HexCore.outerRadius * P::HexCore.outerRadius : 0.0;
+            const G4double vCore = aCore * (hasCore ? P::HexCore.height : 0.0);
             const G4double vShell = aShell * P::HexShell.height - vCore;
             const G4double mass = vCore * coreMaterial->GetDensity() + vShell * shellMaterial->GetDensity();
             auto* dm = nist->FindOrBuildMaterial(fDummyMaterial);

@@ -16,9 +16,10 @@ import matplotlib; matplotlib.use("Agg"); import matplotlib.pyplot as plt
 ap = argparse.ArgumentParser(); ap.add_argument("root")
 ap.add_argument("--smears", type=float, nargs="+", default=[0.15, 1.0, 3.0, 5.0])
 ap.add_argument("--thr", type=float, default=50.0); ap.add_argument("--bins", type=int, default=16)
-ap.add_argument("--R", type=float, default=1800.0); ap.add_argument("--zmax", type=float, default=2700.0)
+ap.add_argument("--proj", default="yz", choices=["xy", "yz"]); ap.add_argument("--R", type=float, default=1800.0); ap.add_argument("--zmax", type=float, default=2700.0)
 a = ap.parse_args(); rng = np.random.default_rng(7)
 edges = np.linspace(-a.R, a.R, a.bins + 1)
+edgesZ = np.linspace(-a.zmax, a.zmax, a.bins + 1)
 
 def raw(d):
     t = pd.read_csv(os.path.join(d, "muon_tracks.csv"))
@@ -33,8 +34,11 @@ def poca_points(P0, sm):
     w = p1 - p2; den = 1 - c * c; ok = den > 1e-12; dn = np.where(ok, den, 1)
     s = (c * (d2 * w).sum(1) - (d1 * w).sum(1)) / dn; t = ((d2 * w).sum(1) - c * (d1 * w).sum(1)) / dn
     q = 0.5 * ((p1 + s[:, None] * d1) + (p2 + t[:, None] * d2))
-    m = ok & (th > a.thr) & (np.hypot(q[:, 0], q[:, 1]) < a.R) & (np.abs(q[:, 2]) < a.zmax)
-    return q[m, 0], q[m, 1]
+    if a.proj == "xy":
+        m = ok & (th > a.thr) & (np.hypot(q[:, 0], q[:, 1]) < a.R) & (np.abs(q[:, 2]) < a.zmax)
+        return q[m, 0], q[m, 1]
+    m = ok & (th > a.thr) & (np.abs(q[:, 0]) < 1500) & (np.abs(q[:, 1]) < a.R) & (np.abs(q[:, 2]) < a.zmax)
+    return q[m, 1], q[m, 2]
 
 groups = collections.defaultdict(list)   # name -> list of (P, minutes)
 for d in sorted(glob.glob(os.path.join(a.root, "*_*"))):
@@ -51,7 +55,7 @@ T = groups.pop("template", [])
 if len(T) < 3: raise SystemExit(f"need >=3 template samples, have {len(T)}")
 texp = np.mean([m for _, m in T]); print(f"templates: {len(T)}, mean exposure {texp:.1f} min")
 
-def hist(x, y): return np.histogram2d(x, y, bins=[edges, edges])[0]
+def hist(x, y): return np.histogram2d(x, y, bins=[edges, edges if a.proj == "xy" else edgesZ])[0]
 def chi2(H, Href):
     N = H.sum(); Nr = Href.sum(); e = Href * N / Nr; v = e * (1 + N / Nr); ok = e >= 3
     return float((((H - e) ** 2)[ok] / v[ok]).sum()), int(ok.sum())
@@ -67,7 +71,14 @@ for sm in a.smears:
         mu0 = np.mean(null); sig = np.sqrt(2 * ndf)
         curves[(sm, "null", f)] = (mu0 / ndf)
         for name, lst in groups.items():
-            zs = [(chi2(hist(*sub(poca_points(P, sm))), Href)[0] - mu0) / sig for P, _ in lst]
+            # reference of the same size as in the null test (all templates but one, averaged over the omitted one);
+            # the null chi2/ndf is scaled to the number of bins of the tested sample (samples differ in size)
+            zs = []
+            for P, _ in lst:
+                Hs = hist(*sub(poca_points(P, sm))); cs_, ns_ = [], []
+                for i in range(len(T)):
+                    c_, n_ = chi2(Hs, sum(H for j, H in enumerate(HT) if j != i)); cs_.append(c_); ns_.append(n_)
+                zs.append((np.mean(cs_) - (mu0 / ndf) * np.mean(ns_)) / np.sqrt(2 * np.mean(ns_)))
             curves[(sm, name, f)] = np.mean(zs)
     for name, lst in groups.items():
         mins = np.mean([m for _, m in lst]); T_ = np.array([f * mins for f in fracs]); z = np.array([curves[(sm, name, f)] for f in fracs])
@@ -76,7 +87,7 @@ for sm in a.smears:
         rows.append(dict(scenario=name, smear_mm=sm, n_samples=len(lst), exposure_min=round(mins, 1),
                          z_quarter=round(z[0], 2), z_half=round(z[1], 2), z_full=round(z[2], 2),
                          T3sigma_min=round(t3, 1), T5sigma_min=round(t5, 1), null_chi2_ndf=round(curves[(sm, "null", 1.0)], 2)))
-df = pd.DataFrame(rows); df.to_csv(os.path.join(a.root, "significance.csv"), index=False)
+df = pd.DataFrame(rows); df.to_csv(os.path.join(a.root, f"significance_{a.proj}.csv"), index=False)
 pd.set_option("display.width", 200); print(df.to_string(index=False))
 
 fig, ax = plt.subplots(1, 2, figsize=(12, 4.5)); sm0 = a.smears[0]
@@ -89,4 +100,4 @@ ax[0].set_xlabel("exposure, min"); ax[0].set_ylabel("significance z"); ax[0].set
 for name in groups:
     d = df[df.scenario == name]; ax[1].plot(d.smear_mm, d.T3sigma_min, "o-", label=name)
 ax[1].set_yscale("log"); ax[1].set_xlabel("tracker resolution, mm"); ax[1].set_ylabel("time to 3 sigma, min"); ax[1].axhline(60, color="k", ls="--"); ax[1].legend(fontsize=7)
-plt.tight_layout(); plt.savefig(os.path.join(a.root, "significance.png"), dpi=130); print("saved significance.csv / .png")
+plt.tight_layout(); plt.savefig(os.path.join(a.root, f"significance_{a.proj}.png"), dpi=130); print("saved significance.csv / .png")

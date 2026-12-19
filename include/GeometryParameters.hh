@@ -24,8 +24,9 @@ inline const G4double SourceCosMax = 0.75;
 inline const G4double SourceXMin = 3000.0 * mm;
 inline const G4double SourceYHalf = 5800.0 * mm;
 inline const G4double AcceptMargin = 600.0 * mm;
-// fraction of the full (20x20 m, all-sky) flux covered by the restricted source region
-inline const G4double SourceFraction = 0.421875 * 0.5 * 0.35 * 0.58;
+// geometric fraction of the 20x20 m source plane and of the azimuth (dx<0) covered by the sampling region
+// (the angular fraction cos<=cmax is computed in RunAction from the flux parametrisation)
+inline const G4double SourceFraction = 0.5 * 0.35 * 0.58;
 
 inline const G4double TrackerHalfSize = 1800.0 * mm;
 inline const G4double TrackerHalfThickness = 1.0 * mm;
@@ -50,8 +51,9 @@ inline const std::array<CylinderParameters, 9> Cylinders = {
     CylinderParameters{ "canister_base", 0 * mm, 962 * mm, 127 * mm, Position3D{ 0.0 * mm, 0.0 * mm, -2485.0 * mm }, "G4_STAINLESS-STEEL" },
 };
 
-inline const HexPrismParameters HexShell = { 119.0 * mm, 4570.0 * mm, "G4_Zr" };
-inline const HexPrismParameters HexCore  = { 117.0 * mm, 3550.0 * mm, "G4_URANIUM_OXIDE" };
+inline const HexPrismParameters HexShell = { 117.0 * mm, 4570.0 * mm, "VVER1000_FA_HOMOG" };
+inline const G4double AssemblyMass = 761.5 * kg;
+inline const HexPrismParameters HexCore  = { 100.0 * mm, 0.0 * mm, "G4_Zr" };
 
 inline const std::array<Position3D, 31> HexPositions = {
     Position3D{ 0 * mm, 0 * mm, -112.5 * mm },

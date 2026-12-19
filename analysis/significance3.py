@@ -10,6 +10,7 @@ ap.add_argument("--config", default="config/models/full.json")
 ap.add_argument("--smears", type=float, nargs="+", default=[0.15, 1.0, 3.0, 5.0])
 ap.add_argument("--thr", type=float, default=50.0); ap.add_argument("--roi", type=float, default=200.0)
 ap.add_argument("--zmax", type=float, default=2200.0)
+ap.add_argument("--mode", default="strip", choices=["disc", "strip"], help="disc: x-y disc; strip: y-strip through the cask (|y-y_i|<roi, |z-z0|<L/2)")
 a = ap.parse_args(); rng = np.random.default_rng(5)
 HP = np.array(json.load(open(a.config))["hex_positions"])[:, :2]
 SC = {"miss1_center": [0], "miss2": [0, 1], "miss4": [0, 1, 2, 3], "miss1_near": [27], "miss1_far": [29],
@@ -27,10 +28,12 @@ def poca(P0, sm):
     s = (c * (d2 * w).sum(1) - (d1 * w).sum(1)) / dn; t = ((d2 * w).sum(1) - c * (d1 * w).sum(1)) / dn
     q = 0.5 * ((p1 + s[:, None] * d1) + (p2 + t[:, None] * d2))
     m = ok & (th > a.thr) & (np.abs(q[:, 2]) < a.zmax)
-    return th[m], q[m, :2]
+    return th[m], q[m]
 def roi(q, idx):
     m = np.zeros(len(q), bool)
-    for i in idx: m |= np.hypot(q[:, 0] - HP[i, 0], q[:, 1] - HP[i, 1]) < a.roi
+    for i in idx:
+        if a.mode == "disc": m |= np.hypot(q[:, 0] - HP[i, 0], q[:, 1] - HP[i, 1]) < a.roi
+        else: m |= (np.abs(q[:, 1] - HP[i, 1]) < a.roi) & (np.abs(q[:, 0]) < 1000) & (np.abs(q[:, 2] + 112.5) < 1700)
     return m
 G = collections.defaultdict(list)
 for d in sorted(glob.glob(os.path.join(a.root, "*_*"))):
@@ -65,11 +68,11 @@ for sm in a.smears:
                          n_roi_template=int(nT), R0=round(R0, 1), R=round(np.mean(Rs), 1),
                          dR_pct=round(100 * (np.mean(Rs) / R0 - 1), 1), z_full=round(z[-1], 2),
                          T3sigma_min=round(t3, 1), T5sigma_min=round(t5, 1)))
-df = pd.DataFrame(rows); df.to_csv(os.path.join(a.root, "significance_roi.csv"), index=False)
+df = pd.DataFrame(rows); df.to_csv(os.path.join(a.root, f"significance_roi_{a.mode}.csv"), index=False)
 pd.set_option("display.width", 220); print(df.to_string(index=False))
 fig, ax = plt.subplots(figsize=(6.5, 4.5))
 for name in G:
     d = df[df.scenario == name]
     if len(d) and name != "empty": ax.plot(d.smear_mm, d.T3sigma_min.replace(np.inf, np.nan), "o-", label=name)
 ax.set_yscale("log"); ax.set_xlabel("tracker resolution, mm"); ax.set_ylabel("time to 3 sigma, min"); ax.axhline(60, color="k", ls="--"); ax.legend(fontsize=7)
-plt.tight_layout(); plt.savefig(os.path.join(a.root, "significance_roi.png"), dpi=130)
+plt.tight_layout(); plt.savefig(os.path.join(a.root, f"significance_roi_{a.mode}.png"), dpi=130)

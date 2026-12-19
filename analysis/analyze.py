@@ -19,6 +19,9 @@ ap.add_argument("--bins", type=int, default=40)
 ap.add_argument("--R", type=float, default=1800.0, help="half-width of x-y histogram, mm")
 ap.add_argument("--zmax", type=float, default=2700.0)
 ap.add_argument("--seed", type=int, default=0)
+ap.add_argument("--proj", default="yz", choices=["xy", "yz"], help="projection of the PoCA map (x is the muon direction)")
+ap.add_argument("--split", type=int, default=1, help="split every run into this many equal sub-samples")
+ap.add_argument("--nboot", type=int, default=2000, help="bootstrap replicas for the AUC error")
 a = ap.parse_args()
 rng = np.random.default_rng(a.seed)
 
@@ -43,11 +46,19 @@ def poca(P):
     return q, theta * 1e3, ok
 
 edges = np.linspace(-a.R, a.R, a.bins + 1)
+IA, IB = (0, 1) if a.proj == "xy" else (1, 2)   # axes of the map
+LAB = ("x", "y") if a.proj == "xy" else ("y", "z")
 def histo(path):
     P = load(path); q, th, ok = poca(P)
-    m = ok & (th > a.thr) & (np.hypot(q[:, 0], q[:, 1]) < a.R * 1.0) & (np.abs(q[:, 2]) < a.zmax)
-    H, _, _ = np.histogram2d(q[m, 0], q[m, 1], bins=[edges, edges], weights=th[m])
-    return H, int(m.sum()), len(th)
+    m = ok & (th > a.thr) & (np.hypot(q[:, 1], q[:, 2]) < a.R) & (np.abs(q[:, 0]) < a.zmax) if a.proj == "yz" else \
+        ok & (th > a.thr) & (np.hypot(q[:, 0], q[:, 1]) < a.R) & (np.abs(q[:, 2]) < a.zmax)
+    n = len(th); out = []
+    for c in range(a.split):                       # sub-samples of equal size
+        sl = np.zeros(n, bool); sl[c * n // a.split:(c + 1) * n // a.split] = True
+        mm = m & sl
+        H, _, _ = np.histogram2d(q[mm, IA], q[mm, IB], bins=[edges, edges], weights=th[mm])
+        out.append((H, int(mm.sum()), int(sl.sum())))
+    return out
 
 def collect(prefix):
     dirs = sorted(glob.glob(os.path.join(a.root, prefix + "_*")), key=lambda s: int(s.split("_")[-1]))
@@ -55,8 +66,8 @@ def collect(prefix):
     for d in dirs:
         f = os.path.join(d, "muon_tracks.csv")
         if not os.path.exists(os.path.join(d, "exposure.txt")): continue   # unfinished run
-        H, n, nt = histo(f); out.append((H, n, nt))
-        mins.append(float(open(os.path.join(d, "exposure.txt")).read().split()[2]))
+        mn = float(open(os.path.join(d, "exposure.txt")).read().split()[2])
+        for h in histo(f): out.append(h); mins.append(mn / a.split)
     k = a.merge; res = []
     for i in range(0, len(out) - k + 1, k):
         g = out[i:i + k]
@@ -89,31 +100,37 @@ def roc(neg, pos):
     o = np.argsort(fpr, kind="stable"); fpr, tpr = fpr[o], tpr[o]
     return fpr, tpr, (getattr(np, "trapezoid", None) or np.trapz)(tpr, fpr)
 fpr, tpr, auc = roc(s_tt, s_ts)
+# bootstrap: resample the compared pairs with replacement (error of AUC from the finite number of samples)
+bs = np.array([roc(rng.choice(s_tt, len(s_tt)), rng.choice(s_ts, len(s_ts)))[2] for _ in range(a.nboot)])
+auc_err = float(bs.std()); auc_lo, auc_hi = np.percentile(bs, [16, 84])
+print(f"AUC bootstrap: {100*auc:.1f} +- {100*auc_err:.1f} %  (68 % interval {100*auc_lo:.1f}-{100*auc_hi:.1f} %), "
+      f"pairs: {len(s_tt)} (reference-reference), {len(s_ts)} (reference-test)")
 print(f"KS prob  template-vs-template: mean {s_tt.mean():.3f}   test-vs-template: mean {s_ts.mean():.3f}")
 print(f"KS D     template-vs-template: mean {np.mean(d_tt):.4f}   test-vs-template: mean {np.mean(d_ts):.4f}")
 print(f"AUC = {100*auc:.1f} %   (paper: ~80 % for 30 min, ~96 % for 60 min)")
 
-tag = f"merge{a.merge}"
+tag = f"merge{a.merge}_{a.proj}_split{a.split}"
+np.savez(os.path.join(a.root, f"ks_{tag}.npz"), tt=s_tt, ts=s_ts, auc=auc, err=auc_err, exposure=np.mean([x[3] for x in T]))
 fig, ax = plt.subplots(1, 3, figsize=(15, 4.2))
 bins = np.linspace(0, 1, 21)
 ax[0].hist(s_tt, bins, alpha=.6, label="template vs template", color="C0")
 ax[0].hist(s_ts, bins, alpha=.6, label="test vs template", color="C3")
 ax[0].set_xlabel("KS probability"); ax[0].legend(); ax[0].set_title(f"{np.mean([x[3] for x in T]):.0f} min samples")
-ax[1].plot(fpr, tpr, lw=2); ax[1].plot([0, 1], [0, 1], "k:"); ax[1].set_title(f"ROC, AUC = {100*auc:.1f}%")
+ax[1].plot(fpr, tpr, lw=2); ax[1].plot([0, 1], [0, 1], "k:"); ax[1].set_title(f"ROC, AUC = {100*auc:.1f} +- {100*auc_err:.1f} %")
 ax[1].set_xlabel("false positive rate"); ax[1].set_ylabel("true positive rate")
 Tm = sum(x[0] for x in T) / len(T); Sm = sum(x[0] for x in S) / len(S)
 Tm /= Tm.sum(); Sm /= Sm.sum()
 v = np.abs(Sm - Tm).max()
 im = ax[2].imshow((Sm - Tm).T, origin="lower", extent=[-a.R, a.R, -a.R, a.R], cmap="RdBu_r", vmin=-v, vmax=v)
-ax[2].set_title("normalised POCA density: test - template"); ax[2].set_xlabel("x, mm"); ax[2].set_ylabel("y, mm")
+ax[2].set_title("normalised POCA density: test - template"); ax[2].set_xlabel(LAB[0] + ", mm"); ax[2].set_ylabel(LAB[1] + ", mm")
 plt.colorbar(im, ax=ax[2]); plt.tight_layout(); plt.savefig(os.path.join(a.root, f"result_{tag}.png"), dpi=130)
 
 fig, ax = plt.subplots(1, 2, figsize=(10, 4.4))
 for k, (M, name) in enumerate(((Tm, "template (full cask)"), (Sm, "test (assembly missing)"))):
     im = ax[k].imshow(M.T, origin="lower", extent=[-a.R, a.R, -a.R, a.R]); ax[k].set_title(name)
-    ax[k].set_xlabel("x, mm"); ax[k].set_ylabel("y, mm"); plt.colorbar(im, ax=ax[k])
-plt.tight_layout(); plt.savefig(os.path.join(a.root, f"poca_xy_{tag}.png"), dpi=130)
+    ax[k].set_xlabel(LAB[0] + ", mm"); ax[k].set_ylabel(LAB[1] + ", mm"); plt.colorbar(im, ax=ax[k])
+plt.tight_layout(); plt.savefig(os.path.join(a.root, f"poca_{a.proj}_{tag}.png"), dpi=130)
 open(os.path.join(a.root, f"summary_{tag}.txt"), "w").write(
     f"merge={a.merge} samples T={len(T)} S={len(S)} exposure={np.mean([x[3] for x in T]):.1f} min thr={a.thr} mrad\n"
-    f"KS prob template-template {s_tt.mean():.3f}, test-template {s_ts.mean():.3f}\nAUC {100*auc:.1f} %\n")
+    f"KS prob template-template {s_tt.mean():.3f}, test-template {s_ts.mean():.3f}\nAUC {100*auc:.1f} +- {100*auc_err:.1f} % (bootstrap, {a.nboot} replicas)\n")
 print("saved:", os.path.join(a.root, f"result_{tag}.png"))

@@ -1,0 +1,7 @@
+cmake_minimum_required(VERSION 3.16)
+project(highland_check)
+find_package(Geant4 REQUIRED)
+set(CMAKE_CXX_STANDARD 17)
+add_executable(highland highland.cc)
+target_link_libraries(highland PRIVATE ${Geant4_LIBRARIES})
+target_include_directories(highland SYSTEM PRIVATE ${Geant4_INCLUDE_DIRS})
