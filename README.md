@@ -21,6 +21,13 @@ Reproduces and extends A.Sh. Georgadze, arXiv:2112.03274 (comparison also with P
 | `analysis/significance2.py` | mean scattering angle in the fuel region (second estimator) |
 | `analysis/significance3.py` | mean scattering angle in an ROI around the removed assembly (third estimator) |
 | `analysis/make_figures.py` | angle distributions and POCA maps for all scenarios |
+| `analysis/truth_check.py` | truth-trajectory check: <theta^2> of muons crossing assembly #0 (reference vs test vs empty) |
+| `analysis/radiography.py` | scattering radiography: <theta^2> without threshold vs entry coordinates (y0, z0), ROI estimator, ROI scan, maps |
+| `analysis/make_radiography_figures.py` | figures of the radiography (`results/fig_radiography.png`, `results/fig_roi_delta.png`) |
+| `analysis/central_pair.py`, `analysis/make_report_figures.py` | PoCA difference map of the main pair; figures of the report |
+| `highland/` | stand-alone Geant4 test of multiple scattering against the Highland formula |
+| `docs/` | generator and Highland checks (png) |
+| `results/` | tables and figures of the final run |
 
 ## Build
 
@@ -31,7 +38,7 @@ Requirements: Geant4 with MT and data sets, CMake >= 3.16, a C++17 compiler (`so
 
 ## Model
 
-Dimensions from Table 3 of V.V. Derenhovskyi, Ye.A. Menshenin, *Nuclear Power and the Environment* 2021, N3(22), 37-46
+Dimensions from Table 3 of V.V. Derenhovskyi, Ye.A. Menshenin, *Nuclear Power and the Environment* 2021, N3(22), 37-47
 (doi 10.31717/2311-8253.21.3.5): HI-STORM 190 height 5097 mm; concrete R 1047-1746 mm; MPC-31 shell R 917-962 mm;
 assembly length 4.57 m, 31 assemblies. Stacking of the canister is an assumption.
 
@@ -81,25 +88,52 @@ sampled cos(theta) agrees with the analytic distribution within 1 % for cos(thet
 
 ## Analysis
 
+Main estimator (statistic of the report): scattering radiography. For every muon with tracks in all four planes the incoming line
+(planes 4 -> 3) is extrapolated to the plane x = 0, giving the entry coordinates (y0, z0). The statistic is S = <min(theta^2, c)>
+(theta = angle between the incoming and outgoing line, **no lower angle threshold**, upper 2 % of theta^2 clipped, c = 98th percentile of the reference sample).
+It does not depend on the localisation of the PoCA point along the muon direction (x).
+Region of interest for a removed assembly at y_i: |y0 - y_i| < 60 mm, |dy/dx| < 0.15, |z0 + 112.5| < 2000 mm (fixed from the geometry; the scan of 16 other widths is in `results/radiography_scan.csv`).
+
+    python3 -I analysis/truth_check.py samples_v6                   # truth-trajectory check (pooled samples, bootstrap error)
+    python3 -I analysis/radiography.py samples_v6 --out results     # ROI estimator for all scenarios and 4 resolutions, ROI scan, maps
+    python3 -I analysis/make_radiography_figures.py results results # figures
+
+Additional (PoCA-based) estimators used for comparison with the paper:
+
     python3 -I analysis/analyze.py samples_v6 --proj yz --split 1   # PoCA, KS test, ROC/AUC with bootstrap error; --proj xy|yz, --split 1|2|4, --nboot 2000
     python3 -I analysis/significance.py samples_v6 --proj yz         # chi^2 significance; 3 sigma / 5 sigma times for 0.15, 1, 3, 5 mm
-    python3 -I analysis/significance3.py samples_v6 --mode strip     # mean scattering angle in the region of interest (strip|disc), pooled samples
+    python3 -I analysis/significance3.py samples_v6 --mode strip     # mean PoCA angle (theta > 50 mrad) in the region of interest (strip|disc)
     python3 -I analysis/central_pair.py samples_v6                   # full cask vs without central assembly, y-z maps and difference in sigma
     python3 -I analysis/make_figures.py samples_v6                   # PoCA maps, angle distributions, angle vs entry coordinate
     python3 -I analysis/make_report_figures.py samples_v6            # figures of the report
 
-Tables of the final run are in `results/`.
+CSV files in `results/` are UTF-8 with BOM; in a Ukrainian-locale Excel use Data -> From Text/CSV with the comma delimiter.
 
 ## Results (summary, new model, Geant4 11.3.2)
 
 * Fuel: homogenised VVER-1000 assembly, 761.5 kg, 3.51 g/cm^3 (UO2 72.3 %, Zr alloys 19.1 %, steel 8.6 % by mass), source: Westinghouse datasheet.
-* Empty cask: chi^2 significance z = 23.1 (y-z, 31 min, 0.15 mm); 3 sigma in 3.9 min, 5 sigma in 6.5 min; 4.3 / 7.1 min at 5 mm smearing.
-  Mean scattering angle drops from 44.9 to 35.5 mrad.
-* 1, 2 or 4 missing assemblies (also #27, #29) and equal-mass steel/lead dummies: |z| <= 2 for all estimators and all resolutions, i.e. not detected in 62-248 min.
-  Main pair (full vs without central assembly, 248 min): change of the mean angle in the region of interest +0.50 +- 0.65 %.
-* AUC (KS test, bootstrap error), y-z: 55 +- 10 % (62 min), 65 +- 4 % (31 min), 55 +- 2 % (15.5 min); x-y: 53 +- 10, 51 +- 5, 54 +- 2 %.
-  The paper reports about 80 % (30 min) and 96 % (60 min): the result of the paper is not reproduced.
-* Estimate (an assumption, not a measurement): with this estimator a single assembly would need tens to hundreds of hours for 3 sigma.
-* Hypotheses for the difference (not tested): dilution of the effect of one assembly, concrete and steel dominating the scattering, tracker geometry taken from a figure, homogenised fuel without rod structure, different statistics.
+* **Truth-trajectory check** (`results/truth_check.txt`): for muons whose incoming line passes through the centre of assembly #0 (|y0| < 40 mm, |dy/dx| < 0.1)
+  <theta^2> (no threshold, upper 2 % clipped) is **-19.7 +- 6.8 %** lower in the test runs (assembly #0 removed) than in the reference runs; empty cask: -52.6 +- 8.1 %.
+  For all lines touching the assembly volume (|y0| < 100 mm): -3.5 +- 2.2 % (the effect is diluted by lines crossing the edge of the assembly).
+* **Scattering radiography** (ROI estimator, resolution 0.15 mm, change of <theta^2> in the ROI with respect to the reference, `results/radiography_roi.csv`):
+
+| Scenario | Exposure, min | Change, % | Significance, sigma |
+|---|---|---|---|
+| empty cask | 62 | -44.7 +- 4.5 | -10.0 |
+| 1 assembly (#0, centre) | 248 | -11.1 +- 3.5 | -3.2 |
+| 4 assemblies | 62 | -7.4 +- 3.0 | -2.5 |
+| 2 assemblies | 62 | -6.7 +- 4.2 | -1.6 |
+| 1 assembly (#29, far) | 62 | -7.0 +- 5.8 | -1.2 |
+| 1 assembly (#27, near) | 62 | +2.8 +- 6.5 | +0.4 |
+| steel dummy, equal mass | 62 | +6.1 +- 8.4 | +0.7 |
+| lead dummy, equal mass | 62 | +14.2 +- 8.4 | +1.7 |
+
+  Time to 3 sigma for assembly #0 about 122 min (ideal reference) or 196 min (reference of 372 min); 5 sigma about 340 min (ideal reference).
+  The result is stable against the ROI size (-9...-14 % for width <= 60 mm, -2...-4 % for the full assembly width) and the tracker resolution (0.15-5 mm).
+* PoCA with a 50 mrad cut (the approach of the paper): the empty cask is detected in about 4 min (3 sigma), a single assembly is not detected (|z| < 2); AUC (KS test, bootstrap error), y-z: 55 +- 10 % (62 min), 65 +- 4 % (31 min); the paper reports about 80 % / 96 %.
+  The threshold and the PoCA localisation along x wash out the effect of one assembly; this was the reason why the first version concluded "not detected".
+* Limitations: the ROI width and the angular selection were chosen on the same data (a scan of 16 variants is given); only four test runs; the dependence of the significance on time with the
+  reference fixed is noisy and needs more statistics; scenarios with 62 min (2 and 4 assemblies, #27, #29, dummies) have large errors; fuel is homogenised (no rod structure).
+* Estimates of detection time for other scenarios are assumptions based on the measured effect and error, not measurements.
 
 See the report for details and figures.

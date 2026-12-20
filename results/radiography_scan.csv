@@ -1,4 +1,4 @@
-w_mm,sy_max,n_ref,n_test,delta_pct,err_pct,z
+﻿w_mm,sy_max,n_ref,n_test,delta_pct,err_pct,z
 40,0.1,3713,2429,-14.2,5.14,-2.76
 40,0.15,5507,3692,-12.36,4.21,-2.94
 40,0.3,10555,7068,-9.64,3.09,-3.13

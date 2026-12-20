@@ -1,4 +1,4 @@
-scenario,name,smear_mm,exposure_min,n_roi,S_ref,S_scen,delta_pct,err_pct,z,T3_ref_fixed_min,T5_ref_fixed_min,T3_ideal_min,T5_ideal_min
+﻿scenario,name,smear_mm,exposure_min,n_roi,S_ref,S_scen,delta_pct,err_pct,z,T3_ref_fixed_min,T5_ref_fixed_min,T3_ideal_min,T5_ideal_min
 test,"1 ТВЗ (№0, центр)",0.15,248.1,5512,6323.0,5618.5,-11.14,3.46,-3.22,196.1,inf,121.6,337.7
 scen_miss1_near,"1 ТВЗ (№27, ближня)",0.15,62.0,1348,6064.3,6236.0,2.83,6.45,0.44,inf,inf,2520.7,7002.0
 scen_miss1_far,"1 ТВЗ (№29, дальня)",0.15,62.0,1433,6064.3,5638.7,-7.02,5.82,-1.21,12271.4,inf,323.7,899.3
